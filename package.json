@@ -1,0 +1,22 @@
+{
+  "name": "vulnerable-test-fixture",
+  "version": "0.1.0",
+  "description": "Intentionally vulnerable npm manifest for AIVSS scanner testing. Pinned versions are real CVE-bearing releases — OSV.dev should return multiple advisories per package.",
+  "private": true,
+  "scripts": {
+    "start": "node xss_demo.js"
+  },
+  "dependencies": {
+    "lodash": "4.17.10",
+    "minimist": "1.2.0",
+    "axios": "0.21.0",
+    "marked": "0.3.6",
+    "express": "4.16.0",
+    "node-fetch": "2.6.0",
+    "ws": "5.2.2"
+  },
+  "devDependencies": {
+    "handlebars": "4.0.13",
+    "y18n": "4.0.0"
+  }
+}
